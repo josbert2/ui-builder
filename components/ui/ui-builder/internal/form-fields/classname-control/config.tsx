@@ -49,6 +49,7 @@ import {
   TAILWIND_JUSTIFY_CONTENT_CLASSES,
   TAILWIND_ALIGN_ITEMS_CLASSES,
   TAILWIND_FLEX_WRAP_CLASSES,
+  TAILWIND_MAX_WIDTH_CLASSES,
 } from "@/components/ui/ui-builder/internal/utils/tailwind-classes";
 import {
   ToggleGroup,
@@ -161,6 +162,70 @@ export const CONFIG: ConfigType = {
             value: cls,
             label: cls.replace("h-", "") as ReactNode,
           })),
+        },
+      },
+    ],
+  },
+  maxWidth: {
+    label: "Max Width",
+    possibleTypes: [
+      null,
+      ...TAILWIND_MAX_WIDTH_CLASSES,
+    ] as const,
+    component: ToggleGroup,
+    options: [
+      {
+        value: "max-w-[700px]",
+        label: "700px",
+        tooltip: "Max Width 700px (max-w-[700px])",
+      },
+      {
+        value: "_max-w-size",
+        label: "Size",
+        tooltip: "Max Width Size (max-w-*)",
+        dropdown: {
+          items: [
+            { value: "max-w-xs", label: "xs" as ReactNode },
+            { value: "max-w-sm", label: "sm" as ReactNode },
+            { value: "max-w-md", label: "md" as ReactNode },
+            { value: "max-w-lg", label: "lg" as ReactNode },
+            { value: "max-w-xl", label: "xl" as ReactNode },
+            { value: "max-w-2xl", label: "2xl" as ReactNode },
+            { value: "max-w-3xl", label: "3xl" as ReactNode },
+            { value: "max-w-4xl", label: "4xl" as ReactNode },
+            { value: "max-w-5xl", label: "5xl" as ReactNode },
+            { value: "max-w-6xl", label: "6xl" as ReactNode },
+            { value: "max-w-7xl", label: "7xl" as ReactNode },
+          ],
+        },
+      },
+      {
+        value: "_max-w-screen",
+        label: "Screen",
+        tooltip: "Max Width Screen (max-w-screen-*)",
+        dropdown: {
+          items: [
+            { value: "max-w-screen-sm", label: "sm" as ReactNode },
+            { value: "max-w-screen-md", label: "md" as ReactNode },
+            { value: "max-w-screen-lg", label: "lg" as ReactNode },
+            { value: "max-w-screen-xl", label: "xl" as ReactNode },
+            { value: "max-w-screen-2xl", label: "2xl" as ReactNode },
+          ],
+        },
+      },
+      {
+        value: "_max-w-special",
+        label: "Special",
+        tooltip: "Max Width Special (max-w-full, prose, etc.)",
+        dropdown: {
+          items: [
+            { value: "max-w-none", label: "none" as ReactNode },
+            { value: "max-w-full", label: "full" as ReactNode },
+            { value: "max-w-min", label: "min" as ReactNode },
+            { value: "max-w-max", label: "max" as ReactNode },
+            { value: "max-w-fit", label: "fit" as ReactNode },
+            { value: "max-w-prose", label: "prose" as ReactNode },
+          ],
         },
       },
     ],
@@ -339,6 +404,7 @@ export const CONFIG: ConfigType = {
     label: "Padding",
     possibleTypes: [null, ...TAILWIND_PADDING_CLASSES] as const,
     component: ToggleGroup,
+    multiple: true,
     options: [
       {
         value: "_p",
@@ -362,6 +428,7 @@ export const CONFIG: ConfigType = {
       ...TAILWIND_VERTICAL_PADDING_CLASSES,
     ] as const,
     component: ToggleGroup,
+    multiple: true,
     options: [
       {
         value: "_p-horizontal",
@@ -399,6 +466,7 @@ export const CONFIG: ConfigType = {
       ...TAILWIND_LEFT_PADDING_CLASSES,
     ] as const,
     component: ToggleGroup,
+    multiple: true,
     options: [
       {
         value: "_pt",
@@ -454,6 +522,7 @@ export const CONFIG: ConfigType = {
     label: "Margin",
     possibleTypes: [null, ...TAILWIND_MARGIN_CLASSES] as const,
     component: ToggleGroup,
+    multiple: true,
     options: [
       {
         value: "_m",
@@ -477,6 +546,7 @@ export const CONFIG: ConfigType = {
       ...TAILWIND_VERTICAL_MARGIN_CLASSES,
     ] as const,
     component: ToggleGroup,
+    multiple: true,
     options: [
       {
         value: "_m-horizontal",
@@ -514,6 +584,7 @@ export const CONFIG: ConfigType = {
       ...TAILWIND_LEFT_MARGIN_CLASSES,
     ] as const,
     component: ToggleGroup,
+    multiple: true,
     options: [
       {
         value: "_mt",
@@ -744,6 +815,7 @@ export const LAYOUT_ORDER: Array<
       }
   > = [
     { type: "item", key: "width" },
+    { type: "item", key: "maxWidth" },
     { type: "item", key: "height"},
     { type: "group", label: "Margin", className: "w-fit mr-2" },
     { type: "group", label: "Padding", className: "w-fit" },

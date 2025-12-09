@@ -74,15 +74,15 @@ const PropsPanel: React.FC<PropsPanelProps> = React.memo(({ className }) => {
         <>
           <Title />
           <h3 className="text-base font-medium mb-4">
-            Type: {selectedLayer.type.replaceAll("_", "")}
+            Tipo: {selectedLayer.type.replaceAll("_", "")}
           </h3>
         </>
       )}
 
       {!selectedLayer && (
         <>
-          <h2 className="text-xl font-semibold mb-2">Component Properties</h2>
-          <p>No component selected</p>
+          <h2 className="text-xl font-semibold mb-2">Propiedades del Componente</h2>
+          <p>No se ha seleccionado ningún componente</p>
         </>
       )}
       {selectedLayer && (

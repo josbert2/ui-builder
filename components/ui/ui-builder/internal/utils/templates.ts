@@ -234,3 +234,228 @@ const createFromString = (from: string, layerType: string, isFromDefaultExport?:
   }
   return `import { ${ layerType } } from "${ from }";`;
 };
+
+// -----------------------------
+// HTML generation (no React)
+// -----------------------------
+
+const HTML_VOID_TAGS = new Set([
+  'area','base','br','col','embed','hr','img','input','link','meta','param','source','track','wbr'
+]);
+
+const KNOWN_HTML_TAGS = new Set([
+  'div','span','p','a','img','button','ul','ol','li','section','header','footer','main','nav','aside','article',
+  'h1','h2','h3','h4','h5','h6','label','input','textarea','select','option','form'
+]);
+
+// Valid HTML attributes (for filtering React-only props)
+const VALID_HTML_ATTRS = new Set([
+  'id','class','style','title','alt','src','href','target','rel','type','name','value','placeholder',
+  'disabled','readonly','required','checked','selected','multiple','min','max','step','pattern',
+  'width','height','colspan','rowspan','data-*','aria-*','role'
+]);
+
+const escapeHtml = (str: string): string =>
+  str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+const layerTypeToTag = (type: string): string => {
+  const lower = type.toLowerCase();
+  // Only convert to native HTML tag if it's a primitive element
+  // Custom components like "Button" should become div with data-component
+  if (KNOWN_HTML_TAGS.has(lower) && lower === type.toLowerCase()) {
+    return lower;
+  }
+  return 'div';
+};
+
+const isValidHtmlAttr = (attrKey: string): boolean => {
+  // Allow standard HTML attributes
+  if (VALID_HTML_ATTRS.has(attrKey)) return true;
+  // Allow data-* and aria-* attributes
+  if (attrKey.startsWith('data-') || attrKey.startsWith('aria-')) return true;
+  // Block React-specific props
+  const reactOnlyProps = ['variant', 'size', 'asChild', 'defaultValue', 'onValueChange'];
+  return !reactOnlyProps.includes(attrKey);
+};
+
+const propsToHtmlAttributes = (
+  props: Record<string, any>,
+  variables: Variable[] = [],
+  variableIdentifiers?: Map<string, string>
+): string => {
+  const attrs: string[] = [];
+  for (const [key, value] of Object.entries(props || {})) {
+    if (value === undefined || value === null) continue;
+    const attrKey = key === 'className' ? 'class' : key;
+    
+    // Skip React-only props in HTML export
+    if (!isValidHtmlAttr(attrKey) && attrKey !== 'class' && attrKey !== 'style') {
+      continue;
+    }
+    
+    let attrVal: string | undefined;
+    if (isVariableReference(value)) {
+      const variable = variables.find(v => v.id === (value as any).__variableRef);
+      attrVal = variable ? `{{${toValidIdentifier(variable.name)}}}` : undefined;
+    } else if (typeof value === 'string') {
+      attrVal = value;
+    } else if (typeof value === 'number' || typeof value === 'boolean') {
+      attrVal = String(value);
+    } else if (typeof value === 'object') {
+      if (attrKey === 'style') {
+        try {
+          const styleStr = Object.entries(value)
+            .map(([k, v]) => `${k.replace(/[A-Z]/g, m => '-' + m.toLowerCase())}:${v}`)
+            .join(';');
+          attrVal = styleStr;
+        } catch {}
+      }
+    }
+    if (attrVal !== undefined && attrVal !== '') {
+      attrs.push(`${attrKey}="${escapeHtml(attrVal)}"`);
+    }
+  }
+  return attrs.length ? ' ' + attrs.join(' ') : '';
+};
+
+export const generateLayerHtml = (
+  layer: ComponentLayer,
+  indent = 0,
+  variables: Variable[] = [],
+  variableIdentifiers?: Map<string, string>
+): string => {
+  const indentation = '  '.repeat(indent);
+  const tag = layerTypeToTag(layer.type);
+  const attrs = propsToHtmlAttributes(layer.props, variables, variableIdentifiers);
+  const dataAttr = tag === 'div' && layer.type.toLowerCase() !== 'div'
+    ? ` data-component="${escapeHtml(layer.type)}"`
+    : '';
+  let inner = '';
+  if (Array.isArray(layer.children) && layer.children.length > 0) {
+    inner = '\n' + (layer.children as ComponentLayer[])
+      .map((ch) => generateLayerHtml(ch, indent + 1, variables, variableIdentifiers))
+      .join('\n') + '\n' + indentation;
+  } else if (typeof layer.children === 'string') {
+    inner = escapeHtml(layer.children);
+  }
+  if (HTML_VOID_TAGS.has(tag)) {
+    return `${indentation}<${tag}${attrs}${dataAttr} />`;
+  }
+  if (inner) {
+    return `${indentation}<${tag}${attrs}${dataAttr}>${inner}</${tag}>`;
+  }
+  return `${indentation}<${tag}${attrs}${dataAttr}></${tag}>`;
+};
+
+export const pageLayerToHtml = (
+  page: ComponentLayer,
+  _componentRegistry: ComponentRegistry,
+  variables: Variable[] = []
+): string => {
+  const { mode, colorTheme, borderRadius, ...restOfProps } = page.props || {};
+  const containerAttrs = propsToHtmlAttributes(restOfProps, variables);
+  let childrenHtml = '';
+  if (Array.isArray(page.children)) {
+    childrenHtml = (page.children as ComponentLayer[])
+      .map((ch) => generateLayerHtml(ch, 1, variables))
+      .join('\n');
+  } else if (typeof page.children === 'string') {
+    childrenHtml = '  ' + escapeHtml(page.children);
+  }
+  return `<div${containerAttrs}>
+${childrenHtml}
+</div>`;
+};
+
+// -----------------------------
+// Component HTML generation (HTML with custom component tags, not converted to primitives)
+// -----------------------------
+
+const propsToComponentHtmlAttributes = (
+  props: Record<string, any>,
+  variables: Variable[] = [],
+  variableIdentifiers?: Map<string, string>
+): string => {
+  const attrs: string[] = [];
+  for (const [key, value] of Object.entries(props || {})) {
+    if (value === undefined || value === null) continue;
+    // Keep all props including React-specific ones like variant, size, etc.
+    const attrKey = key === 'className' ? 'class' : key;
+    let attrVal: string | undefined;
+    if (isVariableReference(value)) {
+      const variable = variables.find(v => v.id === (value as any).__variableRef);
+      attrVal = variable ? `{{${toValidIdentifier(variable.name)}}}` : undefined;
+    } else if (typeof value === 'string') {
+      attrVal = value;
+    } else if (typeof value === 'number' || typeof value === 'boolean') {
+      attrVal = String(value);
+    } else if (typeof value === 'object') {
+      if (attrKey === 'style') {
+        try {
+          const styleStr = Object.entries(value)
+            .map(([k, v]) => `${k.replace(/[A-Z]/g, m => '-' + m.toLowerCase())}:${v}`)
+            .join(';');
+          attrVal = styleStr;
+        } catch {}
+      }
+    }
+    if (attrVal !== undefined && attrVal !== '') {
+      attrs.push(`${attrKey}="${escapeHtml(attrVal)}"`);
+    }
+  }
+  return attrs.length ? ' ' + attrs.join(' ') : '';
+};
+
+export const generateComponentHtml = (
+  layer: ComponentLayer,
+  indent = 0,
+  variables: Variable[] = [],
+  variableIdentifiers?: Map<string, string>
+): string => {
+  const indentation = '  '.repeat(indent);
+  // Use component type as-is (Button, Badge, etc.)
+  const tag = layer.type;
+  const attrs = propsToComponentHtmlAttributes(layer.props, variables, variableIdentifiers);
+  
+  let inner = '';
+  if (Array.isArray(layer.children) && layer.children.length > 0) {
+    inner = '\n' + (layer.children as ComponentLayer[])
+      .map((ch) => generateComponentHtml(ch, indent + 1, variables, variableIdentifiers))
+      .join('\n') + '\n' + indentation;
+  } else if (typeof layer.children === 'string') {
+    inner = escapeHtml(layer.children);
+  }
+  
+  if (HTML_VOID_TAGS.has(tag.toLowerCase())) {
+    return `${indentation}<${tag}${attrs} />`;
+  }
+  if (inner) {
+    return `${indentation}<${tag}${attrs}>${inner}</${tag}>`;
+  }
+  return `${indentation}<${tag}${attrs}></${tag}>`;
+};
+
+export const pageLayerToComponentHtml = (
+  page: ComponentLayer,
+  _componentRegistry: ComponentRegistry,
+  variables: Variable[] = []
+): string => {
+  const { mode, colorTheme, borderRadius, ...restOfProps } = page.props || {};
+  const containerAttrs = propsToComponentHtmlAttributes(restOfProps, variables);
+  let childrenHtml = '';
+  if (Array.isArray(page.children)) {
+    childrenHtml = (page.children as ComponentLayer[])
+      .map((ch) => generateComponentHtml(ch, 1, variables))
+      .join('\n');
+  } else if (typeof page.children === 'string') {
+    childrenHtml = '  ' + escapeHtml(page.children);
+  }
+  return `<div${containerAttrs}>
+${childrenHtml}
+</div>`;
+};

@@ -11,7 +11,7 @@ const initialLayers = [
     type: "div",
     name: "Page",
     props: {
-      className: "bg-gray-200 flex flex-col justify-center items-center gap-4 p-2 w-full h-screen",
+      className: " flex flex-col justify-center items-center gap-4 w-full",
     },
     children: [
       {

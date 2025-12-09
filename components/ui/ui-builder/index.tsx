@@ -338,15 +338,15 @@ export function PageConfigPanel({
  */
 export function defaultConfigTabsContent() {
   return {
-    layers: { title: "Layers", content: <LayersPanel /> },
-    appearance: { title: "Appearance", content: (
+    layers: { title: "Capas", content: <LayersPanel /> },
+    appearance: { title: "Apariencia", content: (
       <div className="py-2 px-4 gap-2 flex flex-col overflow-y-auto overflow-x-auto">
         <ConfigPanel />
         <TailwindThemePanel />
         </div>
       ),
     },
-    data: { title: "Data", content: <VariablesPanel /> }
+    data: { title: "Datos", content: <VariablesPanel /> }
   }
 }
 

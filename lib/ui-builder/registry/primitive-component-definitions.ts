@@ -123,6 +123,62 @@ export const primitiveComponentDefinitions: ComponentRegistry = {
     }),
     fieldOverrides: commonFieldOverrides()
   },
+  'button': {
+    schema: z.object({
+      className: z.string().optional(),
+      children: z.string().optional(),
+      type: z.enum(['button', 'submit', 'reset']).optional().default('button'),
+      disabled: z.boolean().optional().default(false),
+      onClick: z.string().optional(),
+    }),
+    fieldOverrides: {
+      ...commonFieldOverrides(),
+      children: (layer) => childrenAsTextareaFieldOverrides(layer)
+    },
+    defaultChildren: "Button"
+  },
+  'input': {
+    schema: z.object({
+      className: z.string().optional(),
+      type: z.enum(['text', 'email', 'password', 'number', 'tel', 'url', 'search', 'date', 'time', 'checkbox', 'radio']).optional().default('text'),
+      placeholder: z.string().optional(),
+      value: z.string().optional(),
+      disabled: z.boolean().optional().default(false),
+      required: z.boolean().optional().default(false),
+      name: z.string().optional(),
+      id: z.string().optional(),
+    }),
+    fieldOverrides: {
+      className:(layer)=> classNameFieldOverrides(layer)
+    }
+  },
+  'textarea': {
+    schema: z.object({
+      className: z.string().optional(),
+      placeholder: z.string().optional(),
+      value: z.string().optional(),
+      disabled: z.boolean().optional().default(false),
+      required: z.boolean().optional().default(false),
+      rows: z.coerce.number().optional(),
+      name: z.string().optional(),
+      id: z.string().optional(),
+    }),
+    fieldOverrides: {
+      className:(layer)=> classNameFieldOverrides(layer)
+    }
+  },
+  'label': {
+    schema: z.object({
+      className: z.string().optional(),
+      children: z.string().optional(),
+      htmlFor: z.string().optional(),
+    }),
+    fieldOverrides: {
+      ...commonFieldOverrides(),
+      children: (layer) => childrenAsTextareaFieldOverrides(layer)
+    },
+    defaultChildren: "Label"
+  },
   'ol': {
     schema: z.object({
       className: z.string().optional(),

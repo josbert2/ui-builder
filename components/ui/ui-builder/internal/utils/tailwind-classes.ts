@@ -13,6 +13,14 @@ export const TAILWIND_AUTO_WIDTH_CLASSES = [
     "w-auto","w-full","w-screen","w-min","w-max","w-fit",
 ] as const;
 
+export const TAILWIND_MAX_WIDTH_CLASSES = [
+    "max-w-0","max-w-none","max-w-xs","max-w-sm","max-w-md","max-w-lg","max-w-xl",
+    "max-w-2xl","max-w-3xl","max-w-4xl","max-w-5xl","max-w-6xl","max-w-7xl",
+    "max-w-full","max-w-min","max-w-max","max-w-fit","max-w-prose",
+    "max-w-screen-sm","max-w-screen-md","max-w-screen-lg","max-w-screen-xl","max-w-screen-2xl",
+    "max-w-[700px]",
+] as const;
+
 export const TAILWIND_FIXED_HEIGHT_CLASSES = [
     "h-0","h-px","h-0.5","h-1","h-1.5","h-2","h-2.5","h-3","h-3.5","h-4","h-5","h-6","h-7","h-8","h-9","h-10","h-11","h-12",
     "h-14","h-16","h-20","h-24","h-28","h-32","h-36","h-40","h-44","h-48","h-52","h-56","h-60","h-64","h-72","h-80","h-96",

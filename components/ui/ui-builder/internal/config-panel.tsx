@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import React, { useCallback, useMemo } from "react";
+import React, { useCallback, useMemo, useState } from "react";
 import { z } from "zod";
 import {
   useLayerStore,
@@ -9,6 +9,9 @@ import { Button } from "@/components/ui/button";
 import AutoForm from "@/components/ui/auto-form";
 import { addDefaultValues } from "@/lib/ui-builder/store/schema-utils";
 import { ComponentLayer } from "@/components/ui/ui-builder/types";
+import { exportToInlineHTML } from "@/lib/ui-builder/utils/export-utils";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ExportHtmlPanel } from "./components/export-html-panel";
 
 export const ConfigPanel = () => {
   const {
@@ -48,14 +51,46 @@ export const ConfigPanel = () => {
     [updateLayer]
   );
 
+  const handleInlineExport = useCallback(() => {
+    exportToInlineHTML();
+  }, []);
+
+  const [activeTab, setActiveTab] = useState('properties');
+
   return (
-    <PageLayerForm
-      selectedLayer={selectedLayer}
-      removeLayer={handleDeleteLayer}
-      duplicateLayer={handleDuplicateLayer}
-      updateLayerProps={handleUpdateLayerProps}
-      allowDelete={pages.length > 1}
-    />
+    <div className="flex flex-col h-full overflow-hidden">
+      <Tabs 
+        value={activeTab} 
+        onValueChange={setActiveTab}
+        className="flex-1 flex flex-col h-full"
+      >
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="properties">Properties</TabsTrigger>
+          <TabsTrigger value="export">Export</TabsTrigger>
+        </TabsList>
+        
+        <TabsContent value="properties" className="flex-1 overflow-auto">
+          {selectedLayer ? (
+            <PageLayerForm
+              selectedLayer={selectedLayer}
+              removeLayer={handleDeleteLayer}
+              duplicateLayer={handleDuplicateLayer}
+              updateLayerProps={handleUpdateLayerProps}
+              allowDelete={pages.length > 1}
+              handleInlineExport={handleInlineExport}
+            />
+          ) : (
+            <div className="flex items-center justify-center h-full text-muted-foreground p-4">
+              Select a layer to edit its properties
+            </div>
+          )}
+        </TabsContent>
+        
+        <TabsContent value="export" className="flex-1 overflow-auto">
+          <ExportHtmlPanel />
+        </TabsContent>
+      </Tabs>
+    </div>
   );
 };
 
@@ -69,6 +104,7 @@ interface PageLayerFormProps {
     rest?: Omit<ComponentLayer, "props" | "children">
   ) => void;
   allowDelete: boolean;
+  handleInlineExport: () => void;
 }
 
 const PageLayerForm: React.FC<PageLayerFormProps> = ({
@@ -77,6 +113,7 @@ const PageLayerForm: React.FC<PageLayerFormProps> = ({
   duplicateLayer,
   updateLayerProps,
   allowDelete,
+  handleInlineExport,
 }) => {
 
   const schema = useMemo(() => z.object({
@@ -121,32 +158,69 @@ const PageLayerForm: React.FC<PageLayerFormProps> = ({
     removeLayer(selectedLayer.id);
   }, [selectedLayer, removeLayer]);
 
-  return (
-    <AutoForm
-      formSchema={formSchema}
-      onValuesChange={handleSetValues}
-      values={values}
-      fieldConfig={fieldConfig}
-    >
-      <Button
-        type="button"
-        variant="secondary"
-        className="mt-4 w-full"
-        onClick={handleDuplicateLayer}
-      >
-        Duplicate Page
-      </Button>
-      {allowDelete && (
-        <Button
-          type="button"
-          variant="destructive"
-          className="mt-4 w-full"
-          onClick={handleRemoveLayer}
+  const tabs = useMemo(() => [
+    {
+      title: "Page",
+      content: (
+        <AutoForm
+          formSchema={formSchema}
+          onValuesChange={handleSetValues}
+          values={values}
+          fieldConfig={fieldConfig}
         >
-          Delete Page
-        </Button>
-      )}
-    </AutoForm>
+          <Button
+            type="button"
+            variant="secondary"
+            className="mt-4 w-full"
+            onClick={handleDuplicateLayer}
+          >
+            Duplicate Page
+          </Button>
+          {allowDelete && (
+            <Button
+              type="button"
+              variant="destructive"
+              className="mt-4 w-full"
+              onClick={handleRemoveLayer}
+            >
+              Delete Page
+            </Button>
+          )}
+        </AutoForm>
+      )
+    },
+    {
+      title: "Export",
+      content: (
+        <div className="py-2 px-4 gap-2 flex flex-col">
+          <Button 
+            onClick={handleInlineExport}
+            className="w-full"
+          >
+            Export to Inline HTML
+          </Button>
+        </div>
+      )
+    }
+  ], [selectedLayer, handleDuplicateLayer, handleRemoveLayer, handleInlineExport, formSchema, handleSetValues, values, fieldConfig, allowDelete]);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="tabs">
+        <div className="tab-content">
+          {tabs.map((tab, index) => (
+            <div key={index} className={`tab-pane ${index === 0 ? 'active' : ''}`}>
+              {tab.content}
+            </div>
+          ))}
+        </div>
+        <div className="tabs flex flex-wrap gap-2">
+          {tabs.map((tab, index) => (
+            <div key={index} className={`tab ${index === 0 ? 'tab-active' : ''}`}>{tab.title}</div>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 };
 

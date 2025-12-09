@@ -22,6 +22,7 @@ export interface LayerStore {
   immutableBindings: Record<string, Record<string, boolean>>; // layerId -> propName -> isImmutable
   initialize: (pages: ComponentLayer[], selectedPageId?: string, selectedLayerId?: string, variables?: Variable[]) => void;
   addComponentLayer: (layerType: string, parentId: string, parentPosition?: number) => void;
+  addLayerSubtree: (newLayer: ComponentLayer, parentId: string, parentPosition?: number) => void;
   addPageLayer: (pageId: string) => void;
   duplicateLayer: (layerId: string, parentId?: string) => void;
   removeLayer: (layerId: string) => void;
@@ -150,6 +151,13 @@ const store: StateCreator<LayerStore, [], []> = (set, get) => (
       // Traverse and update the pages to add the new layer
       const updatedPages = addLayer(state.pages, newLayer, parentId, parentPosition);
       // Directly mutate the state instead of returning a new object
+      state.pages = updatedPages;
+      state.selectedLayerId = newLayer.id;
+    })),
+
+    // Insert an entire prebuilt subtree (e.g., template) under a parent
+    addLayerSubtree: (newLayer: ComponentLayer, parentId: string, parentPosition?: number) => set(produce((state: LayerStore) => {
+      const updatedPages = addLayer(state.pages, newLayer, parentId, parentPosition);
       state.pages = updatedPages;
       state.selectedLayerId = newLayer.id;
     })),

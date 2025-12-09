@@ -21,6 +21,8 @@ import { cn } from "@/lib/utils";
 import LayerRenderer from "@/components/ui/ui-builder/layer-renderer";
 import { ComponentLayer, ComponentRegistry } from "@/components/ui/ui-builder/types";
 import { createComponentLayer } from "@/lib/ui-builder/store/layer-utils";
+import { MODAL_TEMPLATES, ModalTemplateId, buildModalLayer } from "@/components/ui/ui-builder/internal/utils/modal-templates";
+import { HTML_COMPONENT_TEMPLATES, HtmlComponentTemplateId, buildHtmlComponentLayer } from "@/components/ui/ui-builder/internal/utils/html-component-templates";
 
 const fallback = <div className="w-full h-full bg-muted rounded border animate-pulse" />;
 
@@ -53,6 +55,8 @@ export function AddComponentsPopover({
   onChange,
 }: AddComponentsPopoverProps) {
   const [open, setOpen] = React.useState(false);
+  const [htmlInput, setHtmlInput] = React.useState("");
+  const [htmlError, setHtmlError] = React.useState("");
 
   const componentRegistry = useEditorStore((state) => state.registry);
 
@@ -84,6 +88,7 @@ export function AddComponentsPopover({
   }, [groupedOptions]);
 
   const addComponentLayer = useLayerStore((state) => state.addComponentLayer);
+  const addLayerSubtree = useLayerStore((state) => state.addLayerSubtree);
 
   const handleSelect = React.useCallback(
     (currentValue: string) => {
@@ -129,7 +134,17 @@ export function AddComponentsPopover({
         <PopoverContent className="w-[280px] p-0" align="start">
           {categories.length > 0 ? (
             <Tabs defaultValue={defaultTab} className="w-full">
-              <TabsList className={cn(categories.length > 1 ? "h-14 w-full rounded-none border-b flex flex-row overflow-x-scroll justify-start": "hidden")}>
+              <TabsList className={cn(categories.length > 1 ? "h-14 w-full rounded-none border-b flex flex-row overflow-x-scroll justify-start": "hidden")}> 
+                {/* Templates tab */}
+                <TabsTrigger value="__templates__" className="flex flex-col justify-start items-start overflow-hidden px-2 py-1 min-w-24 min-h-11 flex-shrink-0">
+                  <div className="text-sm">Templates</div>
+                  <div className="w-full min-h-[12px] text-[8px] leading-[9px] text-left text-muted-foreground text-wrap">Modal presets</div>
+                </TabsTrigger>
+                {/* HTML Components tab */}
+                <TabsTrigger value="__html__" className="flex flex-col justify-start items-start overflow-hidden px-2 py-1 min-w-24 min-h-11 flex-shrink-0">
+                  <div className="text-sm">HTML</div>
+                  <div className="w-full min-h-[12px] text-[8px] leading-[9px] text-left text-muted-foreground text-wrap">Paste HTML</div>
+                </TabsTrigger>
                 {categories.map((category) => (
                   <TabsTrigger key={category} value={category} className="flex flex-col justify-start items-start overflow-hidden px-2 py-1 min-w-24 min-h-11 flex-shrink-0">
                     <div className="text-sm">{formatCategoryName(category)}</div>
@@ -138,6 +153,54 @@ export function AddComponentsPopover({
                   </TabsTrigger>
                 ))}
               </TabsList>
+
+              {/* Templates content */}
+              <TabsContent value="__templates__" className="m-0">
+                <div className="p-2 grid grid-cols-1 gap-2">
+                  {MODAL_TEMPLATES.map(t => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className="flex items-center gap-3 p-2 rounded border hover:bg-accent text-left"
+                      onClick={() => {
+                        const tree = buildModalLayer(t.id as ModalTemplateId);
+                        addLayerSubtree(tree, parentLayerId, addPosition);
+                        setOpen(false);
+                        onOpenChange?.(false);
+                      }}
+                    >
+                      <div className="flex-1">
+                        <div className="font-medium text-sm">{t.name}</div>
+                        <div className="text-xs text-muted-foreground line-clamp-2">{t.description}</div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </TabsContent>
+
+              {/* HTML Components content */}
+              <TabsContent value="__html__" className="m-0">
+                <div className="p-2 grid grid-cols-1 gap-2">
+                  {HTML_COMPONENT_TEMPLATES.map(t => (
+                    <button
+                      key={t.id}
+                      type="button"
+                      className="flex items-center gap-3 p-2 rounded border hover:bg-accent text-left"
+                      onClick={() => {
+                        const tree = buildHtmlComponentLayer(t.id as HtmlComponentTemplateId);
+                        addLayerSubtree(tree, parentLayerId, addPosition);
+                        setOpen(false);
+                        onOpenChange?.(false);
+                      }}
+                    >
+                      <div className="flex-1">
+                        <div className="font-medium text-sm">{t.name}</div>
+                        <div className="text-xs text-muted-foreground line-clamp-2">{t.description}</div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </TabsContent>
 
               {categories.map((category) => (
                 <TabsContent key={category} value={category} className="m-0">
